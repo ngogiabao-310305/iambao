@@ -15,5 +15,5 @@ _Last data change: 2026-12-02 16:17 UTC_
 <!-- GITHUB-DATA:END -->
 
 <div align="center">
-  <sub><a href="https://github.com/ngogiabao-310305">GitHub profile</a> · <a href="https://github.com/ngogiabao-310305/iambao/actions/workflows/neon-stats.yml">Data sync</a> · GitHub REST / GraphQL · AI-generated landscape</sub>
+  <sub><a href="https://github.com/ngogiabao-310305">GitHub profile</a> · <a href="https://github.com/ngogiabao-310305/ngogiabao-310305/actions/workflows/neon-stats.yml">Data sync</a> · GitHub REST / GraphQL · AI-generated landscape</sub>
 </div>
