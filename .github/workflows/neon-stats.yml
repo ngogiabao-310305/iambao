@@ -1,0 +1,78 @@
+name: Update GitHub profile data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */12 * * *'
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'tests/**'
+      - 'README.md'
+      - 'data/**'
+      - 'assets/**'
+      - '.github/workflows/neon-stats.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run offline tests
+        run: python3 -m unittest discover -s tests -v
+
+  update:
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency:
+      group: github-profile-data
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Fetch pinned Devicon logo catalog
+        uses: actions/checkout@v5
+        continue-on-error: true
+        with:
+          repository: devicons/devicon
+          ref: 32fe1d3b3f36ad11f90ab94f7db59738139c2bf6
+          path: .devicon
+          persist-credentials: false
+          sparse-checkout: icons
+      - name: Fetch GitHub data and generate profile
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROFILE_USER: ${{ github.repository_owner }}
+        run: python3 scripts/update_stats.py
+      - name: Save changed data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- README.md assets/generated data/language-history.json
+          if git diff --cached --quiet; then
+            echo 'Data unchanged; skipping commit.'
+            exit 0
+          fi
+          git commit -m 'chore: update GitHub profile data'
+          for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME"
+            if ! git rebase FETCH_HEAD; then
+              git rebase --abort
+              echo 'Concurrent changes conflict with profile data; rerun workflow.'
+              exit 1
+            fi
+            if git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            sleep "$((attempt * 3))"
+          done
+          exit 1
